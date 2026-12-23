@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta content="no-cache, no-store, must-revalidate" http-equiv="Cache-Control">
+<meta name="theme-color" content="#f5f7fb">
+<title>工作助手</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f5f7fb;color:#1b1d21;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif}
+#wrap{max-width:520px;margin:0 auto;padding:14px 14px 70px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;margin:6px 2px 12px}
+.top h1{margin:0;font-size:21px;letter-spacing:-.3px}
+.top .sub{color:#8b90a0;font-size:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;text-align:center;padding:9px 0;border-radius:12px;background:#fff;color:#5b6172;font-size:14px;border:1px solid #e8ecf4}
+.tab.on{background:#1b1d21;color:#fff;border-color:#1b1d21}
+.stats{display:flex;gap:8px;margin-bottom:6px}
+.stat{flex:1;background:#fff;border-radius:13px;padding:11px 6px;text-align:center;box-shadow:0 1px 2px rgba(20,30,60,.04)}
+.stat b{display:block;font-size:19px;font-weight:700;letter-spacing:-.5px}
+.stat span{font-size:11.5px;color:#8b90a0}
+.stat.red b{color:#e0355b}.stat.orange b{color:#e07b00}.stat.blue b{color:#2f6bff}.stat.green b{color:#0e9f6e}
+.sec{margin:16px 2px 8px;color:#8b90a0;font-size:12.5px;letter-spacing:.2px}
+.item{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:9px;display:flex;gap:10px;box-shadow:0 1px 2px rgba(20,30,60,.04)}
+.item .dk{flex:0 0 20px;font-size:15px;line-height:1.4}
+.item .tx{flex:1;min-width:0}
+.item .tx b{display:block;font-size:15.5px;font-weight:600}
+.item .tx span{display:block;color:#8b90a0;font-size:12px;margin-top:3px}
+.item.over{background:#fff5f7}
+.item.dim{opacity:.62}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;margin-left:6px;vertical-align:1px;font-weight:500}
+.pill.due{background:#ffe9ec;color:#c8274a}
+.pill.today{background:#fff0dc;color:#b86a00}
+.pill.soon{background:#e9f0ff;color:#2a5bd7}
+.pill.lv1{background:#ffe1e6;color:#c0274a}
+.pill.lv2{background:#ffeed6;color:#a86400}
+.pill.lv3{background:#e6f0ff;color:#2758c9}
+.pill.lv4{background:#eef1f7;color:#5b6172}
+.empty{background:#fff;border-radius:14px;padding:22px 16px;text-align:center;color:#8b90a0;font-size:13px}
+details.done{margin-top:18px}
+details.done summary{color:#8b90a0;font-size:13px;padding:6px 2px;cursor:pointer}
+.foot{color:#a8adbb;font-size:12px;text-align:center;margin-top:24px;line-height:1.8}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="top"><h1>工作助手</h1><div class="sub" id="upd"></div></div>
+  <div class="tabs">
+    <div class="tab on" id="tab-todo" onclick="switchTab('待办')">待办事项</div>
+    <div class="tab" id="tab-meet" onclick="switchTab('会议')">会议安排</div>
+  </div>
+  <div class="stats">
+    <div class="stat red"><b id="n_over">0</b><span>逾期</span></div>
+    <div class="stat orange"><b id="n_today">0</b><span>今天</span></div>
+    <div class="stat blue"><b id="n_soon">0</b><span>即将</span></div>
+    <div class="stat green"><b id="n_done">0</b><span>已完成</span></div>
+  </div>
+  <div id="body"></div>
+  <div class="foot">数据来自飞书「工作台账」表<br>每次更新后页面自动同步</div>
+</div>
+<script>
+var BOOT = {"items":[{"status":"⏳","item":"2026年和2027年需求梳理","date":"12/27","note":"来源：夏总 · 本周内完成","type":"待办","level":"部门领导交办事项","done":""},{"status":"⏳","item":"哈萨克会议纪要","date":"12/22","note":"来源：高处 · 今天","type":"待办","level":"团队重点工作","done":""}],"today":"2026-12-23","updated":"2026-12-23 10:40"};
+var TAB = '待办';
+var LV = {'行领导督办事项':['lv1',1], '部门领导交办事项':['lv2',2], '团队重点工作':['lv3',3], '常规工作':['lv4',4]};
+function parseDate(s){ if(!s) return null; s = String(s).trim(); var m = s.match(/^(\d{4})[- \/.]([0-9]{1,2})[- \/.]([0-9]{1,2})$/); if(m) return new Date(+m[1], +m[2]-1, +m[3]); m = s.match(/^([0-9]{1,2})[\/.]([0-9]{1,2})$/); if(m) return new Date(new Date().getFullYear(), +m[1]-1, +m[2]); return null; }
+function dayDiff(d){ var t = new Date(); t.setHours(0,0,0,0); return Math.round((d - t)/86400000); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function lvRank(it){ var v = LV[it.level]; return v ? v[1] : 9; }
+function switchTab(t){ TAB = t; document.getElementById('tab-todo').className = 'tab' + (t === '待办' ? ' on' : ''); document.getElementById('tab-meet').className = 'tab' + (t === '会议' ? ' on' : ''); render(); }
+
+function render(){
+  var items = (BOOT.items || []).filter(function(it){ var ty = it.type || '待办'; return ty === TAB; });
+  var g = {over:[], today:[], soon:[], anytime:[], done:[]};
+  items.forEach(function(it){
+    if(String(it.status||'').indexOf('✅') >= 0){ g.done.push(it); return; }
+    var d = parseDate(it.date);
+    if(!d){ g.anytime.push(it); return; }
+    var n = dayDiff(d);
+    if(n < 0) g.over.push(it); else if(n === 0) g.today.push(it); else g.soon.push(it);
+  });
+  function sortFn(a, b){ var r = lvRank(a) - lvRank(b); if(r) return r; var da = parseDate(a.date), db = parseDate(b.date); if(da && db) return da - db; return 0; }
+  g.over.sort(sortFn); g.today.sort(sortFn); g.soon.sort(sortFn); g.anytime.sort(sortFn);
+  document.getElementById('n_over').textContent = g.over.length;
+  document.getElementById('n_today').textContent = g.today.length;
+  document.getElementById('n_soon').textContent = g.soon.length;
+  document.getElementById('n_done').textContent = g.done.length;
+  document.getElementById('upd').textContent = '更新 ' + (BOOT.updated || '');
+
+  function card(it, cls, tag){
+    var sub = [];
+    if(it.date) sub.push('📅 ' + it.date);
+    if(it.note) sub.push(esc(it.note));
+    var lv = it.level ? '<span class="pill ' + (LV[it.level] ? LV[it.level][0] : 'lv4') + '">' + esc(it.level) + '</span>' : '';
+    return '<div class="item ' + cls + '"><div class="dk">⏳</div><div class="tx"><b>' + esc(it.item) +
+      (tag ? '<span class="pill ' + tag[0] + '">' + tag[1] + '</span>' : '') + lv + '</b><span>' + sub.join(' · ') + '</span></div></div>';
+  }
+  var h = '';
+  if(g.over.length){ h += '<div class="sec">⚠️ 已逾期(' + g.over.length + ')</div>'; g.over.forEach(function(it){ h += card(it, 'over', ['due','逾期 ' + Math.abs(dayDiff(parseDate(it.date))) + ' 天']); }); }
+  if(g.today.length){ h += '<div class="sec">📅 今天(' + g.today.length + ')</div>'; g.today.forEach(function(it){ h += card(it, '', ['today','今天']); }); }
+  if(g.soon.length){ h += '<div class="sec">🔜 即将(' + g.soon.length + ')</div>'; g.soon.forEach(function(it){ var n = dayDiff(parseDate(it.date)); h += card(it, '', ['soon', n === 1 ? '明天' : (n + ' 天后')]); }); }
+  if(g.anytime.length){ h += '<div class="sec">📌 随时可做(' + g.anytime.length + ')</div>'; g.anytime.forEach(function(it){ h += card(it, '', null); }); }
+  if(!g.over.length && !g.today.length && !g.soon.length && !g.anytime.length){ h += '<div class="empty">' + (TAB === '会议' ? '暂无会议安排' : '没有未完成的工作事项 🎉') + '</div>'; }
+  if(g.done.length){
+    h += '<details class="done"><summary>✅ 已完成(' + g.done.length + ')</summary>';
+    g.done.forEach(function(it){ h += '<div class="item dim"><div class="dk">✅</div><div class="tx"><b>' + esc(it.item) + '</b><span>' + (it.date ? '📅 ' + it.date + ' · ' : '') + esc(it.note || '') + (it.done ? ' · 完成于 ' + esc(it.done) : '') + '</span></div></div>'; });
+    h += '</details>';
+  }
+  document.getElementById('body').innerHTML = h;
+}
+render();
+</script>
+</body>
+</html>
