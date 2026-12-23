@@ -60,7 +60,7 @@ details.done summary{color:#8b90a0;font-size:13px;padding:6px 2px;cursor:pointer
   <div class="foot">数据来自飞书「工作台账」表<br>每次更新后页面自动同步</div>
 </div>
 <script>
-var BOOT = {"items":[{"status":"⏳","item":"2026年和2027年需求梳理","date":"12/27","note":"来源：夏总 · 本周内完成","type":"待办","level":"部门领导交办事项","done":""},{"status":"⏳","item":"哈萨克会议纪要","date":"12/22","note":"来源：高处 · 今天","type":"待办","level":"团队重点工作","done":""}],"today":"2026-12-23","updated":"2026-12-23 10:40"};
+var BOOT = {"items":[{"status":"⏳","item":"2026年和2027年需求梳理","date":"12/27","note":"来源：夏总 · 本周内完成","type":"待办","level":"部门领导交办事项","done":""},{"status":"⏳","item":"哈萨克会议纪要","date":"12/23","note":"来源：高处","type":"待办","level":"团队重点工作","done":""}],"today":"2026-12-23","updated":"2026-12-23 10:43"};
 var TAB = '待办';
 var LV = {'行领导督办事项':['lv1',1], '部门领导交办事项':['lv2',2], '团队重点工作':['lv3',3], '常规工作':['lv4',4]};
 function parseDate(s){ if(!s) return null; s = String(s).trim(); var m = s.match(/^(\d{4})[- \/.]([0-9]{1,2})[- \/.]([0-9]{1,2})$/); if(m) return new Date(+m[1], +m[2]-1, +m[3]); m = s.match(/^([0-9]{1,2})[\/.]([0-9]{1,2})$/); if(m) return new Date(new Date().getFullYear(), +m[1]-1, +m[2]); return null; }
